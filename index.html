@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NFC Digital Business Cards</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .card-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.95rem 1.25rem;
+      border-bottom: 1px solid #f1f5f9;
+      transition: background-color 0.15s ease;
+    }
+    .card-row:hover { background-color: #f8fafc; }
+    .card-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <div id="app"></div>
+
+  <script>
+    const STORAGE_KEY = 'nfc_card_hub_profiles_v2';
+
+    const DEFAULT_PROFILES = [
+      {
+        slug: "nadine-hakme",
+        fullName: "Nadine Hakme",
+        role: "Head of International Secondary Section (grades 9-12) | IB Diploma Programme Coordinator | Head of Mathematics Department",
+        company: "Institut International Saint-Dominique",
+        avatar: "",
+        logo: "data:image/png;base64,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",
+        enabled: {
+          avatar: true, logo: true, email: true, officePhone: true, officeExt: true,
+          mobile: true, address: true, mapUrl: false, website: false, sms: false,
+          whatsapp: true, facebook: false, instagram: false, linkedin: true,
+          appStore: false, playStore: false
+        },
+        email: "nadinehakme@institutsaintdominique.it",
+        officePhone: "+39 06 30 31 08 17",
+        officeExt: "215",
+        mobile: "+393478522962",
+        address: "Via Igino Lega 5 - 00189 Roma",
+        mapUrl: "",
+        website: "",
+        sms: "",
+        whatsapp: "393478522962",
+        facebook: "",
+        instagram: "",
+        linkedin: "https://www.linkedin.com/in/nadine-hakme-b9b81967/",
+        appStore: "",
+        playStore: ""
+      },
+      {
+        slug: "carine-wehbe",
+        fullName: "Carine Wehbe",
+        role: "Life Insurance Manager",
+        company: "LIA Assurex",
+        avatar: "https://placehold.co/320x320/e2e8f0/1e293b?text=CW",
+        logo: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%2070%22%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-family%3D%22Inter%2C%20Arial%2C%20sans-serif%22%20font-weight%3D%22800%22%20font-size%3D%2244%22%20letter-spacing%3D%22-1%22%3E%3Ctspan%20fill%3D%22%231E3A8A%22%3Elia%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%2338BDF8%22%3Eassurex%3C%2Ftspan%3E%3C%2Ftext%3E%3C%2Fsvg%3E",
+        email: "c.wehbe@liaassurex.com",
+        officePhone: "+9611982000",
+        officeExt: "1173",
+        mobile: "9613425997",
+        address: "LIA Assurex Building, Patriarch Hoayeck Street, Bab Idriss, Down town, Beirut",
+        mapUrl: "https://maps.google.com/?q=LIA+Assurex+Building+Beirut",
+        website: "https://www.liaassurex.com",
+        sms: "9613425997",
+        whatsapp: "9613425997",
+        facebook: "https://www.facebook.com",
+        instagram: "https://www.instagram.com",
+        linkedin: "https://www.linkedin.com",
+        appStore: "https://apps.apple.com",
+        playStore: "https://play.google.com/store",
+        enabled: {
+          avatar: true, logo: true, email: true, officePhone: true, officeExt: true,
+          mobile: true, address: true, mapUrl: true, website: true, sms: true,
+          whatsapp: true, facebook: true, instagram: true, linkedin: true,
+          appStore: true, playStore: true
+        }
+      }
+    ];
+
+    function loadProfiles() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_PROFILES));
+    }
+
+    function saveProfiles(profiles) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch (e) {}
+    }
+
+    let profiles = loadProfiles();
+    let editingSlug = null;
+
+    function slugify(str) {
+      return (str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'card-' + Date.now();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function normalizeUrl(url) {
+      if (!url) return '#';
+      return /^https?:\/\//i.test(url) ? url : 'https://' + url;
+    }
+
+    function downloadVcf(p) {
+      const lines = [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `FN:${p.fullName || ''}`,
+        `ORG:${p.company || ''}`,
+        `TITLE:${p.role || ''}`,
+        p.enabled?.email && p.email ? `EMAIL:${p.email}` : '',
+        p.enabled?.officePhone && p.officePhone ? `TEL;TYPE=WORK,VOICE:${p.officePhone}${p.enabled?.officeExt && p.officeExt ? ' ext.' + p.officeExt : ''}` : '',
+        p.enabled?.mobile && p.mobile ? `TEL;TYPE=CELL:${p.mobile}` : '',
+        p.enabled?.address && p.address ? `ADR;TYPE=WORK:;;${p.address.replace(/\n/g, ' ')};;;;` : '',
+        p.enabled?.website && p.website ? `URL:${normalizeUrl(p.website)}` : '',
+        'END:VCARD'
+      ].filter(Boolean).join('\r\n');
+      const blob = new Blob([lines], { type: 'text/vcard;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${p.slug || 'contact'}.vcf`;
+      a.click();
+    }
+
+    function getRoute() {
+      const hash = window.location.hash || '#/';
+      const match = hash.match(/^#\/c\/([^/?#]+)/);
+      if (match) return { type: 'card', slug: decodeURIComponent(match[1]) };
+      return { type: 'hub' };
+    }
+
+    function renderPublicCard(slug) {
+      // Check both saved localStorage and hardcoded defaults so NFC links always resolve
+      const p = profiles.find(x => x.slug === slug) || DEFAULT_PROFILES.find(x => x.slug === slug);
+      const app = document.getElementById('app');
+
+      if (!p) {
+        app.innerHTML = `
+          <div class="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+            <div class="max-w-sm w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+              <div class="text-4xl mb-3">📇</div>
+              <h1 class="text-lg font-bold text-slate-900">Card not available</h1>
+              <p class="text-sm text-slate-500 mt-1">This digital business card link is inactive or could not be found.</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const en = p.enabled || {};
+      const showAvatar = en.avatar && p.avatar;
+      const showLogo = en.logo && p.logo;
+      const phoneLabel = p.officePhone ? `${escapeHtml(p.officePhone)}${en.officeExt && p.officeExt ? ` ext. ${escapeHtml(p.officeExt)}` : ''}` : '';
+      const waDigits = (p.whatsapp || '').replace(/[^\d]/g, '');
+
+      const rows = [
+        en.email && p.email ? `<a href="mailto:${escapeHtml(p.email)}" class="card-row"><span class="w-6 text-center text-slate-700">✉️</span><span class="text-sm text-slate-800 break-all">${escapeHtml(p.email)}</span></a>` : '',
+        en.officePhone && p.officePhone ? `<a href="tel:${escapeHtml(p.officePhone.replace(/[^\d+]/g,''))}" class="card-row"><span class="w-6 text-center text-slate-700">📞</span><span class="text-sm text-slate-800">${phoneLabel}</span></a>` : '',
+        en.mobile && p.mobile ? `<a href="tel:${escapeHtml(p.mobile.replace(/[^\d+]/g,''))}" class="card-row"><span class="w-6 text-center text-slate-700">📱</span><span class="text-sm text-slate-800">${escapeHtml(p.mobile)}</span></a>` : '',
+        en.address && p.address ? `<div class="card-row"><span class="w-6 text-center text-slate-700">📍</span><span class="text-sm text-slate-800 leading-snug">${escapeHtml(p.address)}</span></div>` : '',
+        en.mapUrl && p.mapUrl ? `<a href="${escapeHtml(normalizeUrl(p.mapUrl))}" target="_blank" rel="noopener" class="card-row"><span class="w-6 text-center text-slate-700">🗺️</span><span class="text-sm text-slate-800">View on Map</span></a>` : '',
+        en.website && p.website ? `<a href="${escapeHtml(normalizeUrl(p.website))}" target="_blank" rel="noopener" class="card-row"><span class="w-6 text-center text-slate-700">🌐</span><span class="text-sm text-slate-800 break-all">${escapeHtml(p.website)}</span></a>` : ''
+      ].filter(Boolean).join('');
+
+      const hasSms = en.sms && p.sms;
+      const hasWa = en.whatsapp && waDigits;
+      const socials = [
+        en.facebook && p.facebook ? `<a href="${escapeHtml(normalizeUrl(p.facebook))}" target="_blank" rel="noopener" class="flex-1 h-11 rounded-md bg-[#3b5998] text-white font-bold flex items-center justify-center text-lg hover:opacity-90">f</a>` : '',
+        en.instagram && p.instagram ? `<a href="${escapeHtml(normalizeUrl(p.instagram))}" target="_blank" rel="noopener" class="flex-1 h-11 rounded-md bg-[#405de6] text-white font-bold flex items-center justify-center text-sm hover:opacity-90">IG</a>` : '',
+        en.linkedin && p.linkedin ? `<a href="${escapeHtml(normalizeUrl(p.linkedin))}" target="_blank" rel="noopener" class="flex-1 h-11 rounded-md bg-[#0077b5] text-white font-bold flex items-center justify-center text-lg hover:opacity-90">in</a>` : ''
+      ].filter(Boolean).join('');
+
+      const hasStores = (en.appStore && p.appStore) || (en.playStore && p.playStore);
+
+      app.innerHTML = `
+        <div class="min-h-screen bg-slate-100 flex justify-center sm:py-8 sm:px-4">
+          <div class="w-full max-w-md bg-white sm:rounded-2xl sm:shadow-lg overflow-hidden flex flex-col">
+            <div class="pt-6 pb-5 px-6 text-center bg-gradient-to-b from-slate-50 to-white">
+              ${showLogo ? `<img src="${p.logo}" alt="${escapeHtml(p.company)}" class="max-h-14 mx-auto mb-4 object-contain" />` : ''}
+              ${showAvatar ? `<img src="${p.avatar}" alt="${escapeHtml(p.fullName)}" class="w-28 h-28 rounded-full mx-auto mb-4 object-cover border-4 border-white shadow-md bg-slate-200" />` : ''}
+              <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(p.fullName)}</h1>
+              ${p.role ? `<p class="text-sm text-slate-500 mt-1 leading-snug">${escapeHtml(p.role)}</p>` : ''}
+              ${p.company ? `<p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-1.5">${escapeHtml(p.company)}</p>` : ''}
+            </div>
+
+            ${rows ? `<div class="border-t border-b border-slate-100">${rows}</div>` : ''}
+
+            <div class="p-4 space-y-2.5 mt-auto">
+              ${hasSms || hasWa ? `
+                <div class="grid ${hasSms && hasWa ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                  ${hasSms ? `<a href="sms:${escapeHtml(p.sms.replace(/[^\d+]/g,''))}" class="h-12 rounded-md bg-slate-400 text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-slate-500">💬 Text Me</a>` : ''}
+                  ${hasWa ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="h-12 rounded-md bg-[#25D366] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-95">📱 WhatsApp Me</a>` : ''}
+                </div>` : ''}
+
+              ${socials ? `<div class="flex gap-2.5">${socials}</div>` : ''}
+
+              ${hasStores ? `
+                <div class="grid ${en.appStore && p.appStore && en.playStore && p.playStore ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                  ${en.appStore && p.appStore ? `<a href="${escapeHtml(normalizeUrl(p.appStore))}" target="_blank" rel="noopener" class="h-11 rounded-md bg-black text-white font-semibold text-sm flex items-center justify-center">App Store</a>` : ''}
+                  ${en.playStore && p.playStore ? `<a href="${escapeHtml(normalizeUrl(p.playStore))}" target="_blank" rel="noopener" class="h-11 rounded-md bg-emerald-500 text-white font-semibold text-sm flex items-center justify-center">Play Store</a>` : ''}
+                </div>` : ''}
+
+              <button id="save-vcf-btn" class="w-full h-12 rounded-md bg-slate-900 text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-slate-800 transition">
+                👤 Add To Contacts
+              </button>
+            </div>
+          </div>
+        </div>`;
+
+      document.getElementById('save-vcf-btn').onclick = () => downloadVcf(p);
+    }
+
+    function renderHub() {
+      const app = document.getElementById('app');
+      const baseUrl = window.location.origin + window.location.pathname;
+      const cardsHtml = profiles.map(p => {
+        const link = `${baseUrl}#/c/${encodeURIComponent(p.slug)}`;
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col gap-3 shadow-sm">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden font-bold text-slate-600 shrink-0">
+                ${p.avatar ? `<img src="${p.avatar}" class="w-full h-full object-cover" />` : escapeHtml((p.fullName || '?').split(' ').map(w => w[0]).join('').slice(0,2))}
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 truncate">${escapeHtml(p.fullName)}</div>
+                <div class="text-xs text-slate-500 truncate">${escapeHtml(p.company || p.role || '')}</div>
+              </div>
+            </div>
+            <div class="text-[11px] bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 font-mono text-slate-600 truncate">${escapeHtml(link)}</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="copyLink('${escapeHtml(link)}', this)" class="text-xs font-semibold py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800">Copy Link</button>
+              <a href="#/c/${encodeURIComponent(p.slug)}" class="text-xs font-semibold py-2 rounded-lg bg-slate-100 text-slate-800 text-center hover:bg-slate-200">Open</a>
+              <button onclick="openEditor('${escapeHtml(p.slug)}')" class="text-xs font-semibold py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Edit</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      app.innerHTML = `
+        <div class="max-w-4xl mx-auto p-4 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">NFC Business Card Hub</h1>
+              <p class="text-sm text-slate-500">Manage profiles and copy each person's locked NFC link.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportJson()" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Export JSON</button>
+              <label class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">
+                Import JSON
+                <input type="file" accept=".json" class="hidden" onchange="importJson(event)" />
+              </label>
+              <button onclick="openEditor(null)" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700">+ New Card</button>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">${cardsHtml}</div>
+          <div id="editor-modal"></div>
+        </div>`;
+    }
+
+    window.copyLink = (url, btn) => {
+      navigator.clipboard.writeText(url).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = old, 1400);
+      });
+    };
+
+    window.exportJson = () => {
+      const blob = new Blob([JSON.stringify(profiles, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'nfc-cards-backup.json';
+      a.click();
+    };
+
+    window.importJson = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data)) {
+            profiles = data;
+            saveProfiles(profiles);
+            renderHub();
+          }
+        } catch { alert('Invalid JSON file.'); }
+      };
+      reader.readAsText(file);
+    };
+
+    const FIELD_DEFS = [
+      ['avatar', 'Avatar URL / Base64'],
+      ['logo', 'Company Logo URL / Base64'],
+      ['email', 'Email'],
+      ['officePhone', 'Office Phone'],
+      ['officeExt', 'Office Extension'],
+      ['mobile', 'Mobile Phone'],
+      ['address', 'Address'],
+      ['mapUrl', 'Map URL'],
+      ['website', 'Website'],
+      ['sms', 'SMS Number'],
+      ['whatsapp', 'WhatsApp Number'],
+      ['facebook', 'Facebook URL'],
+      ['instagram', 'Instagram URL'],
+      ['linkedin', 'LinkedIn URL'],
+      ['appStore', 'App Store URL'],
+      ['playStore', 'Play Store URL']
+    ];
+
+    window.openEditor = (slug) => {
+      editingSlug = slug;
+      const existing = slug ? profiles.find(x => x.slug === slug) : null;
+      const p = existing ? JSON.parse(JSON.stringify(existing)) : {
+        slug: '', fullName: '', role: '', company: '',
+        avatar: '', logo: '', email: '', officePhone: '', officeExt: '',
+        mobile: '', address: '', mapUrl: '', website: '', sms: '',
+        whatsapp: '', facebook: '', instagram: '', linkedin: '',
+        appStore: '', playStore: '',
+        enabled: Object.fromEntries(FIELD_DEFS.map(([k]) => [k, true]))
+      };
+
+      const rows = FIELD_DEFS.map(([key, label]) => `
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="en_${key}" ${p.enabled?.[key] ? 'checked' : ''} class="w-4 h-4 accent-blue-600" />
+          <input type="text" id="val_${key}" value="${escapeHtml(p[key] || '')}" placeholder="${label}" class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-2" />
+        </div>`).join('');
+
+      document.getElementById('editor-modal').innerHTML = `
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">${existing ? 'Edit Card' : 'New Card'}</h2>
+              <button onclick="closeEditor()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+            </div>
+            <input id="f_fullName" value="${escapeHtml(p.fullName)}" placeholder="Full Name" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            <input id="f_slug" value="${escapeHtml(p.slug)}" placeholder="NFC Slug (e.g. nadine-hakme)" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+            <input id="f_role" value="${escapeHtml(p.role)}" placeholder="Role / Title" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            <input id="f_company" value="${escapeHtml(p.company)}" placeholder="Company" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            <div class="pt-2 space-y-2">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Fields (Check to Show on Card)</div>
+              ${rows}
+            </div>
+            <div class="flex justify-between pt-3 border-t border-slate-100">
+              ${existing ? `<button onclick="deleteCard('${escapeHtml(p.slug)}')" class="text-xs font-semibold text-red-600 hover:underline">Delete</button>` : '<div></div>'}
+              <div class="flex gap-2">
+                <button onclick="closeEditor()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300">Cancel</button>
+                <button onclick="saveEditor()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700">Save Card</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    };
+
+    window.closeEditor = () => {
+      const m = document.getElementById('editor-modal');
+      if (m) m.innerHTML = '';
+    };
+
+    window.saveEditor = () => {
+      const fullName = document.getElementById('f_fullName').value.trim();
+      const slug = slugify(document.getElementById('f_slug').value || fullName);
+      const updated = {
+        slug,
+        fullName: fullName || 'Untitled',
+        role: document.getElementById('f_role').value.trim(),
+        company: document.getElementById('f_company').value.trim(),
+        enabled: {}
+      };
+      FIELD_DEFS.forEach(([k]) => {
+        updated[k] = document.getElementById('val_' + k).value.trim();
+        updated.enabled[k] = document.getElementById('en_' + k).checked;
+      });
+      if (editingSlug) {
+        profiles = profiles.map(x => x.slug === editingSlug ? updated : x);
+      } else {
+        profiles = [updated, ...profiles.filter(x => x.slug !== slug)];
+      }
+      saveProfiles(profiles);
+      closeEditor();
+      renderHub();
+    };
+
+    window.deleteCard = (slug) => {
+      if (!confirm('Delete this card?')) return;
+      profiles = profiles.filter(x => x.slug !== slug);
+      saveProfiles(profiles);
+      closeEditor();
+      renderHub();
+    };
+
+    function route() {
+      const r = getRoute();
+      if (r.type === 'card') renderPublicCard(r.slug);
+      else renderHub();
+    }
+
+    window.addEventListener('hashchange', route);
+    route();
+  </script>
+</body>
+</html>
