@@ -50,6 +50,8 @@
       contact: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>`
     };
 
+    const IMAGE_FIELD_KEYS = new Set(['avatar', 'logo']);
+
     const DEFAULT_PROFILES = [
       {
         type: "business",
@@ -134,8 +136,8 @@
     ];
 
     const BUSINESS_FIELDS = [
-      ['avatar', 'Avatar URL / Base64'],
-      ['logo', 'Company Logo URL / Base64'],
+      ['avatar', 'Profile Photo / Avatar'],
+      ['logo', 'Company Logo'],
       ['email', 'Email'],
       ['officePhone', 'Office Phone'],
       ['officeExt', 'Office Extension'],
@@ -153,8 +155,8 @@
     ];
 
     const SHOP_FIELDS = [
-      ['logo', 'Shop / Restaurant Logo URL or Base64'],
-      ['avatar', 'Cover / Photo URL (optional)'],
+      ['logo', 'Shop / Restaurant Logo'],
+      ['avatar', 'Cover / Storefront Photo (optional)'],
       ['reviewUrl', 'Google Review Link (Direct)'],
       ['menuUrl', 'Menu / Product Catalog URL'],
       ['orderUrl', 'Order Online / Book Table URL'],
@@ -183,12 +185,16 @@
     }
 
     function saveProfiles(profiles) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+      } catch (e) {
+        alert('Storage is full! Try a smaller image file or export your JSON.');
+      }
     }
 
     let profiles = loadProfiles();
     let editingSlug = null;
-    let hubFilter = 'all'; // 'all' | 'business' | 'shop'
+    let hubFilter = 'all';
 
     function slugify(str) {
       return (str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'card-' + Date.now();
@@ -259,7 +265,7 @@
       const primaryButtons = [
         en.reviewUrl && p.reviewUrl ? `
           <a href="${escapeHtml(normalizeUrl(p.reviewUrl))}" target="_blank" rel="noopener"
-             class="w-full h-13 py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-[15px] flex items-center justify-center gap-2 shadow-sm hover:bg-amber-300 transition">
+             class="w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-[15px] flex items-center justify-center gap-2 shadow-sm hover:bg-amber-300 transition">
             ${ICONS.star}<span>Leave Us a Google Review</span>
           </a>` : '',
         en.menuUrl && p.menuUrl ? `
@@ -405,7 +411,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden font-bold text-slate-600 shrink-0 text-sm">
-                  ${p.avatar ? `<img src="${p.avatar}" class="w-full h-full object-cover" />` : escapeHtml((p.fullName || '?').split(' ').map(w => w[0]).join('').slice(0,2))}
+                  ${p.avatar ? `<img src="${p.avatar}" class="w-full h-full object-cover" />` : (p.logo ? `<img src="${p.logo}" class="w-full h-full object-contain p-1" />` : escapeHtml((p.fullName || '?').split(' ').map(w => w[0]).join('').slice(0,2)))}
                 </div>
                 <div class="min-w-0">
                   <div class="font-bold text-slate-900 truncate">${escapeHtml(p.fullName)}</div>
@@ -442,7 +448,6 @@
               </div>
             </div>
 
-            <!-- Big 2-way chooser: Business Card vs Restaurant / Shop -->
             <div class="grid sm:grid-cols-2 gap-4 mb-6">
               <div class="bg-white rounded-2xl border-2 ${hubFilter === 'business' ? 'border-blue-600' : 'border-slate-200'} p-5 flex flex-col justify-between gap-4 shadow-sm">
                 <div>
@@ -518,6 +523,37 @@
       reader.readAsText(file);
     };
 
+    window.handleImageUpload = (key, input) => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const valEl = document.getElementById('val_' + key);
+        const enEl = document.getElementById('en_' + key);
+        const prevEl = document.getElementById('prev_' + key);
+        if (valEl) valEl.value = dataUrl;
+        if (enEl) enEl.checked = true;
+        if (prevEl) {
+          prevEl.src = dataUrl;
+          prevEl.classList.remove('hidden');
+        }
+        if (currentEditorData) currentEditorData[key] = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearImageField = (key) => {
+      const valEl = document.getElementById('val_' + key);
+      const prevEl = document.getElementById('prev_' + key);
+      if (valEl) valEl.value = '';
+      if (prevEl) {
+        prevEl.src = '';
+        prevEl.classList.add('hidden');
+      }
+      if (currentEditorData) currentEditorData[key] = '';
+    };
+
     let currentEditorData = null;
 
     function renderEditorFields(type) {
@@ -525,11 +561,40 @@
       const p = currentEditorData || {};
       const container = document.getElementById('editor-fields-list');
       if (!container) return;
-      container.innerHTML = defs.map(([key, label]) => `
-        <div class="flex items-center gap-2">
-          <input type="checkbox" id="en_${key}" ${p.enabled?.[key] !== false ? 'checked' : ''} class="w-4 h-4 accent-blue-600" />
-          <input type="text" id="val_${key}" value="${escapeHtml(p[key] || '')}" placeholder="${label}" class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-2" />
-        </div>`).join('');
+
+      container.innerHTML = defs.map(([key, label]) => {
+        const val = p[key] || '';
+        const checked = p.enabled?.[key] !== false;
+
+        if (IMAGE_FIELD_KEYS.has(key)) {
+          return `
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="en_${key}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-blue-600" />
+                  <span>${label}</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <label class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer transition">
+                    Select File
+                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload('${key}', this)" />
+                  </label>
+                  <button type="button" onclick="clearImageField('${key}')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100">Clear</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <img id="prev_${key}" src="${escapeHtml(val)}" alt="" class="w-10 h-10 rounded-lg object-contain bg-white border border-slate-200 shrink-0 ${val ? '' : 'hidden'}" />
+                <input type="text" id="val_${key}" value="${escapeHtml(val)}" placeholder="Or paste an image URL..." oninput="const im=document.getElementById('prev_${key}'); if(this.value){im.src=this.value;im.classList.remove('hidden');}else{im.classList.add('hidden');}" class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white" />
+              </div>
+            </div>`;
+        }
+
+        return `
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="en_${key}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-blue-600" />
+            <input type="text" id="val_${key}" value="${escapeHtml(val)}" placeholder="${label}" class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-2" />
+          </div>`;
+      }).join('');
     }
 
     window.onEditorTypeChange = (type) => {
