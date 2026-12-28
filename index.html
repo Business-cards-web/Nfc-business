@@ -27,6 +27,15 @@
 
   <script>
     const STORAGE_KEY = 'nfc_card_hub_profiles_v4';
+    const META_KEY = 'nfc_card_hub_meta_v4';
+    const BUNDLE_REVISION = 1;
+
+    const REMOTE_CONFIG = {
+      endpoint: 'https://nfc-cards-api.nfcbusiness796.workers.dev',
+      readOnlyUrl: '',
+      apiKey: '',
+      publishOnSave: true
+    };
 
     const THEMES = {
       boutique: {
@@ -190,22 +199,13 @@
       ['tiktok', 'TikTok URL']
     ];
 
-    function mergeProfilesWithDefaults(savedList) {
-      const map = new Map();
-      for (const item of DEFAULT_PROFILES) {
-        if (item?.slug) map.set(item.slug, JSON.parse(JSON.stringify(item)));
-      }
-      for (const item of savedList) {
-        if (!item?.slug) continue;
-        const base = map.get(item.slug) || {};
-        map.set(item.slug, {
-          ...base,
-          ...item,
-          enabled: { ...(base.enabled || {}), ...(item.enabled || {}) },
-          customColors: { ...(base.customColors || {}), ...(item.customColors || {}) }
-        });
-      }
-      return Array.from(map.values());
+    function getLocalMeta() {
+      try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); }
+      catch { return {}; }
+    }
+
+    function setLocalMeta(meta) {
+      try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch {}
     }
 
     function loadProfiles() {
@@ -213,19 +213,74 @@
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length) return mergeProfilesWithDefaults(parsed);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_PROFILES));
     }
 
-    function saveProfiles(list) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
-      catch (e) { alert('Storage full—try a smaller image file or export JSON.'); }
+    function saveProfiles(list, revision) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        setLocalMeta({
+          revision: Number(revision || getLocalMeta().revision || BUNDLE_REVISION),
+          syncedAt: Date.now()
+        });
+      } catch (e) {
+        alert('Storage full—try a smaller image file or export JSON.');
+      }
+    }
+
+    function buildHeaders(includeJson = true) {
+      const headers = {};
+      if (includeJson) headers['Content-Type'] = 'application/json';
+      const token = (REMOTE_CONFIG.apiKey || '').trim() || (sessionStorage.getItem('nfc_admin_token') || '').trim();
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      return headers;
+    }
+
+    async function fetchRemoteState() {
+      const base = (REMOTE_CONFIG.readOnlyUrl || REMOTE_CONFIG.endpoint || '').replace(/\/+$/, '');
+      if (!base) return null;
+      const sep = base.includes('?') ? '&' : '?';
+      const res = await fetch(`${base}${sep}_t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: buildHeaders(false)
+      });
+      if (!res.ok) throw new Error('Remote fetch failed');
+      const data = await res.json();
+      if (Array.isArray(data)) return { revision: Date.now(), profiles: data };
+      if (Array.isArray(data?.profiles)) return { revision: Number(data.revision || 0), profiles: data.profiles };
+      return null;
+    }
+
+    async function publishRemoteState(list) {
+      const endpoint = (REMOTE_CONFIG.endpoint || '').replace(/\/+$/, '');
+      if (!endpoint || !REMOTE_CONFIG.publishOnSave) return { ok: false, reason: 'disabled' };
+      const nextRev = Math.max(Number(getLocalMeta().revision || 0) + 1, BUNDLE_REVISION + 1);
+      let res = await fetch(endpoint, {
+        method: 'PUT',
+        headers: buildHeaders(true),
+        body: JSON.stringify({ revision: nextRev, updatedAt: new Date().toISOString(), profiles: list })
+      });
+      if (res.status === 401 && !REMOTE_CONFIG.apiKey) {
+        const entered = prompt('Enter Worker ADMIN_TOKEN to publish changes globally:');
+        if (entered) {
+          sessionStorage.setItem('nfc_admin_token', entered.trim());
+          res = await fetch(endpoint, {
+            method: 'PUT',
+            headers: buildHeaders(true),
+            body: JSON.stringify({ revision: nextRev, updatedAt: new Date().toISOString(), profiles: list })
+          });
+        }
+      }
+      if (!res.ok) throw new Error(`Remote publish failed (${res.status})`);
+      setLocalMeta({ revision: nextRev, syncedAt: Date.now() });
+      return { ok: true, revision: nextRev };
     }
 
     let profiles = loadProfiles();
-    saveProfiles(profiles);
+    let syncStatus = (REMOTE_CONFIG.endpoint || REMOTE_CONFIG.readOnlyUrl) ? 'syncing' : 'local-only';
     let editingSlug = null;
     let hubFilter = 'all';
     let currentEditorData = null;
@@ -453,6 +508,11 @@
       const businessCount = profiles.filter(p => p.type !== 'shop').length;
       const shopCount = profiles.filter(p => p.type === 'shop').length;
       const visible = profiles.filter(p => hubFilter === 'all' ? true : (hubFilter === 'shop' ? p.type === 'shop' : p.type !== 'shop'));
+      const statusText = syncStatus === 'synced'
+        ? 'Live global sync active'
+        : syncStatus === 'syncing'
+          ? 'Syncing latest cards...'
+          : 'Local-only fallback (check Worker sync)';
 
       const cardsHtml = visible.map(p => {
         const link = `${baseUrl}#/c/${encodeURIComponent(p.slug)}`;
@@ -486,7 +546,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div>
                 <h1 class="text-2xl font-extrabold text-slate-900">NFC Hub</h1>
-                <p class="text-sm text-slate-500">Choose a template, pick colors, and copy locked NFC links.</p>
+                <p class="text-sm text-slate-500">${escapeHtml(statusText)}</p>
               </div>
               <div class="flex gap-2">
                 <button onclick="exportJson()" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white">Export JSON</button>
@@ -535,20 +595,23 @@
     };
     window.exportJson = () => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(profiles, null, 2)], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ revision: getLocalMeta().revision || BUNDLE_REVISION, profiles }, null, 2)], { type: 'application/json' }));
       a.download = 'nfc-cards-backup.json'; a.click();
     };
     window.importJson = (e) => {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = () => {
+      r.onload = async () => {
         try {
-          const d = JSON.parse(r.result);
-          if (Array.isArray(d)) {
-            profiles = mergeProfilesWithDefaults(d);
-            saveProfiles(profiles);
-            renderHub();
-          }
+          const parsed = JSON.parse(r.result);
+          const list = Array.isArray(parsed) ? parsed : parsed?.profiles;
+          if (!Array.isArray(list)) return alert('Invalid JSON');
+          profiles = list;
+          const nextRev = Number(parsed?.revision || getLocalMeta().revision || BUNDLE_REVISION) + 1;
+          saveProfiles(profiles, nextRev);
+          try { await publishRemoteState(profiles); syncStatus = 'synced'; }
+          catch { syncStatus = 'local-only'; }
+          renderHub();
         } catch { alert('Invalid JSON'); }
       };
       r.readAsText(f);
@@ -690,7 +753,7 @@
               ${existing ? `<button onclick="deleteCard('${escapeHtml(currentEditorData.slug)}')" class="text-xs font-semibold text-red-600">Delete</button>` : '<div></div>'}
               <div class="flex gap-2">
                 <button onclick="closeEditor()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300">Cancel</button>
-                <button onclick="saveEditor()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white">Save</button>
+                <button onclick="saveEditor()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white">Save & Publish</button>
               </div>
             </div>
           </div>
@@ -700,7 +763,7 @@
 
     window.closeEditor = () => { const m = document.getElementById('editor-modal'); if (m) m.innerHTML = ''; };
 
-    window.saveEditor = () => {
+    window.saveEditor = async () => {
       const type = document.getElementById('f_type').value;
       const theme = document.getElementById('f_theme').value;
       const defs = type === 'shop' ? SHOP_FIELDS : BUSINESS_FIELDS;
@@ -727,22 +790,56 @@
       });
       if (editingSlug) profiles = profiles.map(x => x.slug === editingSlug ? updated : x);
       else profiles = [updated, ...profiles.filter(x => x.slug !== slug)];
-      saveProfiles(profiles);
+      const nextRev = Number(getLocalMeta().revision || BUNDLE_REVISION) + 1;
+      saveProfiles(profiles, nextRev);
+      try {
+        const res = await publishRemoteState(profiles);
+        syncStatus = res.ok ? 'synced' : 'local-only';
+      } catch (err) {
+        syncStatus = 'local-only';
+        alert(`Saved locally, but publishing failed: ${err.message}`);
+      }
       closeEditor();
       renderHub();
     };
 
-    window.deleteCard = (slug) => {
+    window.deleteCard = async (slug) => {
       if (!confirm('Delete this card?')) return;
       profiles = profiles.filter(x => x.slug !== slug);
-      saveProfiles(profiles);
+      const nextRev = Number(getLocalMeta().revision || BUNDLE_REVISION) + 1;
+      saveProfiles(profiles, nextRev);
+      try {
+        const res = await publishRemoteState(profiles);
+        syncStatus = res.ok ? 'synced' : 'local-only';
+      } catch (err) {
+        syncStatus = 'local-only';
+        alert(`Deleted locally, but publishing failed: ${err.message}`);
+      }
       closeEditor();
       renderHub();
     };
 
-    function route() {
+    async function refreshFromRemoteIfNewer() {
+      try {
+        const remote = await fetchRemoteState();
+        if (!remote) return;
+        const localRev = Number(getLocalMeta().revision || 0);
+        if (remote.profiles.length && (remote.revision > localRev || !localStorage.getItem(STORAGE_KEY))) {
+          profiles = remote.profiles;
+          saveProfiles(profiles, remote.revision);
+        }
+        syncStatus = 'synced';
+      } catch {
+        syncStatus = 'local-only';
+      }
+    }
+
+    async function route() {
       const r = getRoute();
       if (r.type === 'card') renderPublicCard(r.slug);
+      else renderHub();
+      await refreshFromRemoteIfNewer();
+      if (getRoute().type === 'card') renderPublicCard(getRoute().slug);
       else renderHub();
     }
 
