@@ -7,19 +7,18 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
+    .font-serif-display { font-family: 'Cormorant Garamond', Georgia, serif; }
     .card-row {
       display: flex;
       align-items: center;
-      gap: 1.15rem;
-      padding: 1.05rem 1.35rem;
-      border-bottom: 1px solid #eceff3;
+      gap: 0.95rem;
+      padding: 0.95rem 1.25rem;
+      border-bottom: 1px solid var(--row-border, #eceff3);
       transition: background-color 0.15s ease;
-      background-color: #ffffff;
     }
-    .card-row:hover { background-color: #f9fafb; }
     .card-row:last-child { border-bottom: none; }
   </style>
 </head>
@@ -27,18 +26,66 @@
   <div id="app"></div>
 
   <script>
-    const STORAGE_KEY = 'nfc_card_hub_profiles_v3';
+    const STORAGE_KEY = 'nfc_card_hub_profiles_v4';
+
+    const THEMES = {
+      boutique: {
+        label: 'Boutique Cream (Mioche)',
+        bg: '#f7f4ec',
+        surface: '#fcfbf7',
+        text: '#132a1e',
+        muted: '#6b7269',
+        accent: '#c8963e',
+        whatsapp: '#0b7a3e',
+        border: '#e5dfd1',
+        serif: true
+      },
+      white: {
+        label: 'Crisp White',
+        bg: '#ffffff',
+        surface: '#f8fafc',
+        text: '#0f172a',
+        muted: '#64748b',
+        accent: '#0f172a',
+        whatsapp: '#25D366',
+        border: '#e2e8f0',
+        serif: false
+      },
+      slate: {
+        label: 'Midnight Slate',
+        bg: '#0f172a',
+        surface: '#1e293b',
+        text: '#f8fafc',
+        muted: '#94a3b8',
+        accent: '#f59e0b',
+        whatsapp: '#16a34a',
+        border: '#334155',
+        serif: false
+      },
+      forest: {
+        label: 'Forest Luxe',
+        bg: '#f2f6f3',
+        surface: '#ffffff',
+        text: '#12261d',
+        muted: '#52665c',
+        accent: '#1f5c3f',
+        whatsapp: '#15803d',
+        border: '#d6e2da',
+        serif: true
+      }
+    };
 
     const ICONS = {
-      email: `<svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
-      phone: `<svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
-      mobile: `<svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>`,
-      pin: `<svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
-      map: `<svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
-      globe: `<svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z"/></svg>`,
-      clock: `<svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
-      wifi: `<svg class="w-5 h-5 text-slate-900 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`,
-      star: `<svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`,
+      email: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+      phone: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
+      mobile: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>`,
+      pin: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+      map: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
+      globe: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z"/></svg>`,
+      clock: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+      wifi: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`,
+      googleG: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.48z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.21v3.1C3.18 21.3 7.26 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.62H1.21A11.97 11.97 0 0 0 0 12c0 1.93.46 3.76 1.21 5.38l4.07-3.1z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.26 0 3.18 2.7 1.21 6.62l4.07 3.1c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`,
+      star: `<svg class="w-6 h-6" fill="#d4a038" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`,
       menu: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>`,
       bag: `<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
       sms: `<svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9H7V9h10v2zm-4 3H7v-2h6v2z"/></svg>`,
@@ -56,82 +103,52 @@
       {
         type: "business",
         slug: "nadine-hakme",
+        theme: "white",
         fullName: "Nadine Hakme",
         role: "Head of International Secondary Section (grades 9-12) | IB Diploma Programme Coordinator | Head of Mathematics Department",
         company: "Institut International Saint-Dominique",
         avatar: "",
-        logo: "data:image/png;base64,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",
-        enabled: {
-          avatar: true, logo: true, email: true, officePhone: true, officeExt: true,
-          mobile: true, address: true, mapUrl: false, website: false, sms: false,
-          whatsapp: true, facebook: false, instagram: false, linkedin: true,
-          appStore: false, playStore: false
-        },
+        logo: "",
+        enabled: { avatar: true, logo: true, email: true, officePhone: true, officeExt: true, mobile: true, address: true, whatsapp: true, linkedin: true },
         email: "nadinehakme@institutsaintdominique.it",
         officePhone: "+39 06 30 31 08 17",
         officeExt: "215",
         mobile: "+393478522962",
         address: "Via Igino Lega 5 - 00189 Roma",
-        mapUrl: "", website: "", sms: "", whatsapp: "393478522962",
-        facebook: "", instagram: "", linkedin: "https://www.linkedin.com/in/nadine-hakme-b9b81967/",
-        appStore: "", playStore: ""
+        whatsapp: "393478522962",
+        linkedin: "https://www.linkedin.com/in/nadine-hakme-b9b81967/"
       },
       {
         type: "business",
         slug: "carine-wehbe",
+        theme: "white",
         fullName: "Carine Wehbe",
         role: "Life Insurance Manager",
         company: "LIA Assurex",
         avatar: "https://placehold.co/320x320/e2e8f0/1e293b?text=CW",
-        logo: "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%2070%22%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%22%20text-anchor%3D%22middle%22%20font-family%3D%22Inter%2C%20Arial%2C%20sans-serif%22%20font-weight%3D%22800%22%20font-size%3D%2244%22%20letter-spacing%3D%22-1%22%3E%3Ctspan%20fill%3D%22%231E3A8A%22%3Elia%3C%2Ftspan%3E%3Ctspan%20fill%3D%22%2338BDF8%22%3Eassurex%3C%2Ftspan%3E%3C%2Ftext%3E%3C%2Fsvg%3E",
+        logo: "",
         email: "c.wehbe@liaassurex.com",
         officePhone: "+9611982000",
         officeExt: "1173",
         mobile: "9613425997",
         address: "LIA Assurex Building, Patriarch Hoayeck Street, Bab Idriss, Down town, Beirut",
-        mapUrl: "https://maps.google.com/?q=LIA+Assurex+Building+Beirut",
         website: "https://www.liaassurex.com",
-        sms: "9613425997",
         whatsapp: "9613425997",
-        facebook: "https://www.facebook.com",
-        instagram: "https://www.instagram.com",
         linkedin: "https://www.linkedin.com",
-        appStore: "https://apps.apple.com",
-        playStore: "https://play.google.com/store",
-        enabled: {
-          avatar: true, logo: true, email: true, officePhone: true, officeExt: true,
-          mobile: true, address: true, mapUrl: true, website: true, sms: true,
-          whatsapp: true, facebook: true, instagram: true, linkedin: true,
-          appStore: true, playStore: true
-        }
+        enabled: { avatar: true, logo: false, email: true, officePhone: true, officeExt: true, mobile: true, address: true, website: true, whatsapp: true, linkedin: true }
       },
       {
         type: "shop",
-        slug: "sample-cafe",
-        fullName: "Sample Café & Kitchen",
-        role: "Specialty Coffee • Fresh Pastries • Dine-in & Takeaway",
-        company: "Coffee & Bakery",
+        slug: "mioche-boutique",
+        theme: "boutique",
+        fullName: "Mioche Boutique",
+        role: "THANK YOU FOR STOPPING BY",
+        company: "Boutique",
+        logo: "",
         avatar: "",
-        logo: "https://placehold.co/360x140/0f172a/ffffff?text=YOUR+SHOP+LOGO",
         reviewUrl: "https://g.page/r/example/review",
-        menuUrl: "https://example.com/menu",
-        orderUrl: "https://example.com/order",
-        hours: "Mon–Sun: 8:00 AM – 11:00 PM",
-        wifi: "GuestWiFi / welcome2026",
-        mobile: "+390612345678",
-        whatsapp: "390612345678",
-        email: "hello@samplecafe.com",
-        address: "Via Example 12, Rome",
-        mapUrl: "https://maps.google.com/?q=Rome",
-        website: "https://example.com",
-        instagram: "https://instagram.com",
-        facebook: "https://facebook.com",
-        tiktok: "https://tiktok.com",
-        enabled: {
-          avatar: false, logo: true, reviewUrl: true, menuUrl: true, orderUrl: true,
-          hours: true, wifi: true, mobile: true, whatsapp: true, email: false,
-          address: true, mapUrl: true, website: true, instagram: true, facebook: true, tiktok: true
-        }
+        whatsapp: "96170000000",
+        enabled: { logo: true, reviewUrl: true, whatsapp: true }
       }
     ];
 
@@ -155,13 +172,13 @@
     ];
 
     const SHOP_FIELDS = [
-      ['logo', 'Shop / Restaurant Logo'],
-      ['avatar', 'Cover / Storefront Photo (optional)'],
-      ['reviewUrl', 'Google Review Link (Direct)'],
-      ['menuUrl', 'Menu / Product Catalog URL'],
-      ['orderUrl', 'Order Online / Book Table URL'],
-      ['hours', 'Opening Hours (e.g. Mon–Sun 9–23)'],
-      ['wifi', 'Wi-Fi Name & Password (optional)'],
+      ['logo', 'Shop / Boutique Logo'],
+      ['avatar', 'Cover Photo (optional)'],
+      ['reviewUrl', 'Google Review Link'],
+      ['menuUrl', 'Menu / Catalog URL'],
+      ['orderUrl', 'Order / Book URL'],
+      ['hours', 'Opening Hours'],
+      ['wifi', 'Wi-Fi Name & Password'],
       ['whatsapp', 'WhatsApp Number'],
       ['mobile', 'Phone Number'],
       ['address', 'Street Address'],
@@ -184,17 +201,15 @@
       return JSON.parse(JSON.stringify(DEFAULT_PROFILES));
     }
 
-    function saveProfiles(profiles) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
-      } catch (e) {
-        alert('Storage is full! Try a smaller image file or export your JSON.');
-      }
+    function saveProfiles(list) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+      catch (e) { alert('Storage full—try a smaller image file or export JSON.'); }
     }
 
     let profiles = loadProfiles();
     let editingSlug = null;
     let hubFilter = 'all';
+    let currentEditorData = null;
 
     function slugify(str) {
       return (str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'card-' + Date.now();
@@ -209,18 +224,53 @@
       return /^https?:\/\//i.test(url) ? url : 'https://' + url;
     }
 
+    function resolveTheme(p) {
+      const base = THEMES[p.theme] || THEMES.white;
+      const custom = p.customColors || {};
+      return {
+        ...base,
+        bg: custom.bg || base.bg,
+        surface: custom.surface || base.surface,
+        text: custom.text || base.text,
+        accent: custom.accent || base.accent,
+        whatsapp: custom.whatsapp || base.whatsapp
+      };
+    }
+
+    function extractColorFromImage(dataUrl, cb) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 24; c.height = 24;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const data = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const a = data[i + 3];
+            if (a < 128) continue;
+            const pr = data[i], pg = data[i + 1], pb = data[i + 2];
+            if (pr > 235 && pg > 235 && pb > 235) continue;
+            r += pr; g += pg; b += pb; count++;
+          }
+          if (!count) return cb(null);
+          r = Math.round(r / count); g = Math.round(g / count); b = Math.round(b / count);
+          cb(`#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`);
+        } catch { cb(null); }
+      };
+      img.onerror = () => cb(null);
+      img.src = dataUrl;
+    }
+
     function downloadVcf(p) {
       const lines = [
-        'BEGIN:VCARD',
-        'VERSION:3.0',
-        `FN:${p.fullName || ''}`,
-        `ORG:${p.company || ''}`,
-        `TITLE:${p.role || ''}`,
+        'BEGIN:VCARD', 'VERSION:3.0',
+        `FN:${p.fullName || ''}`, `ORG:${p.company || ''}`, `TITLE:${p.role || ''}`,
         p.enabled?.email && p.email ? `EMAIL:${p.email}` : '',
-        p.enabled?.officePhone && p.officePhone ? `TEL;TYPE=WORK,VOICE:${p.officePhone}${p.enabled?.officeExt && p.officeExt ? ' ext.' + p.officeExt : ''}` : '',
         p.enabled?.mobile && p.mobile ? `TEL;TYPE=CELL:${p.mobile}` : '',
         p.enabled?.address && p.address ? `ADR;TYPE=WORK:;;${p.address.replace(/\n/g, ' ')};;;;` : '',
-        p.enabled?.website && p.website ? `URL:${normalizeUrl(p.website)}` : '',
         'END:VCARD'
       ].filter(Boolean).join('\r\n');
       const blob = new Blob([lines], { type: 'text/vcard;charset=utf-8' });
@@ -240,93 +290,92 @@
     function renderPublicCard(slug) {
       const p = profiles.find(x => x.slug === slug) || DEFAULT_PROFILES.find(x => x.slug === slug);
       const app = document.getElementById('app');
-
       if (!p) {
-        app.innerHTML = `
-          <div class="min-h-screen flex items-center justify-center p-6 bg-white">
-            <div class="max-w-sm w-full bg-white rounded-2xl border border-slate-200 p-8 text-center">
-              <h1 class="text-lg font-bold text-slate-900">Card not available</h1>
-              <p class="text-sm text-slate-500 mt-1">This digital card link is inactive or could not be found.</p>
-            </div>
-          </div>`;
+        app.innerHTML = `<div class="min-h-screen flex items-center justify-center p-6 bg-white"><div class="text-center"><h1 class="text-lg font-bold">Card not available</h1></div></div>`;
         return;
       }
-
       if (p.type === 'shop') return renderShopCard(p, app);
       return renderBusinessCard(p, app);
     }
 
     function renderShopCard(p, app) {
+      const t = resolveTheme(p);
       const en = p.enabled || {};
       const showLogo = en.logo && p.logo;
       const showAvatar = en.avatar && p.avatar;
       const waDigits = (p.whatsapp || '').replace(/[^\d]/g, '');
 
-      const primaryButtons = [
-        en.reviewUrl && p.reviewUrl ? `
+      const hasReview = en.reviewUrl && p.reviewUrl;
+      const reviewBox = hasReview ? `
+        <div class="rounded-3xl p-6 text-center shadow-sm border" style="background:${t.surface};border-color:${t.border};color:${t.text}">
+          <div class="flex justify-center gap-1.5 mb-3">${ICONS.star}${ICONS.star}${ICONS.star}${ICONS.star}${ICONS.star}</div>
+          <h2 class="text-2xl font-bold ${t.serif ? 'font-serif-display' : ''}">Enjoyed your visit?</h2>
+          <p class="text-xs mt-1.5 leading-relaxed" style="color:${t.muted}">A quick Google review takes less than a minute and means the world to us.</p>
           <a href="${escapeHtml(normalizeUrl(p.reviewUrl))}" target="_blank" rel="noopener"
-             class="w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-[15px] flex items-center justify-center gap-2 shadow-sm hover:bg-amber-300 transition">
-            ${ICONS.star}<span>Leave Us a Google Review</span>
-          </a>` : '',
-        en.menuUrl && p.menuUrl ? `
-          <a href="${escapeHtml(normalizeUrl(p.menuUrl))}" target="_blank" rel="noopener"
-             class="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold text-[15px] flex items-center justify-center gap-2 hover:bg-slate-800 transition">
-            ${ICONS.menu}<span>View Menu / Catalog</span>
-          </a>` : '',
-        en.orderUrl && p.orderUrl ? `
-          <a href="${escapeHtml(normalizeUrl(p.orderUrl))}" target="_blank" rel="noopener"
-             class="w-full h-12 rounded-xl bg-blue-600 text-white font-semibold text-[15px] flex items-center justify-center gap-2 hover:bg-blue-700 transition">
-            ${ICONS.bag}<span>Order / Book Now</span>
-          </a>` : ''
+             class="mt-5 w-full py-3.5 px-5 rounded-full font-semibold text-sm flex items-center justify-center gap-2.5 border transition hover:opacity-90"
+             style="background:${t.bg};border-color:${t.border};color:${t.text}">
+            ${ICONS.googleG}<span>Review us on Google</span>
+          </a>
+        </div>` : '';
+
+      const extraButtons = [
+        en.menuUrl && p.menuUrl ? `<a href="${escapeHtml(normalizeUrl(p.menuUrl))}" target="_blank" rel="noopener" class="w-full py-3.5 rounded-full font-semibold text-sm flex items-center justify-center gap-2 text-white" style="background:${t.text}">${ICONS.menu}<span>View Menu / Catalog</span></a>` : '',
+        en.orderUrl && p.orderUrl ? `<a href="${escapeHtml(normalizeUrl(p.orderUrl))}" target="_blank" rel="noopener" class="w-full py-3.5 rounded-full font-semibold text-sm flex items-center justify-center gap-2 text-white" style="background:${t.accent}">${ICONS.bag}<span>Order / Book Now</span></a>` : ''
       ].filter(Boolean).join('');
 
       const rows = [
-        en.hours && p.hours ? `<div class="card-row">${ICONS.clock}<span class="text-[15px] text-slate-800">${escapeHtml(p.hours)}</span></div>` : '',
-        en.wifi && p.wifi ? `<div class="card-row">${ICONS.wifi}<span class="text-[15px] text-slate-800"><span class="text-slate-500 font-medium">Wi-Fi:</span> ${escapeHtml(p.wifi)}</span></div>` : '',
-        en.mobile && p.mobile ? `<a href="tel:${escapeHtml(p.mobile.replace(/[^\d+]/g,''))}" class="card-row">${ICONS.phone}<span class="text-[15px] text-slate-800">${escapeHtml(p.mobile)}</span></a>` : '',
-        en.email && p.email ? `<a href="mailto:${escapeHtml(p.email)}" class="card-row">${ICONS.email}<span class="text-[15px] text-slate-800 break-all">${escapeHtml(p.email)}</span></a>` : '',
-        en.address && p.address ? `<div class="card-row">${ICONS.pin}<span class="text-[15px] text-slate-800 leading-snug">${escapeHtml(p.address)}</span></div>` : '',
-        en.mapUrl && p.mapUrl ? `<a href="${escapeHtml(normalizeUrl(p.mapUrl))}" target="_blank" rel="noopener" class="card-row">${ICONS.map}<span class="text-[15px] text-slate-800">Open in Google Maps</span></a>` : '',
-        en.website && p.website ? `<a href="${escapeHtml(normalizeUrl(p.website))}" target="_blank" rel="noopener" class="card-row">${ICONS.globe}<span class="text-[15px] text-slate-800 break-all">${escapeHtml(p.website)}</span></a>` : ''
+        en.hours && p.hours ? `<div class="card-row" style="--row-border:${t.border}">${ICONS.clock}<span class="text-sm">${escapeHtml(p.hours)}</span></div>` : '',
+        en.wifi && p.wifi ? `<div class="card-row" style="--row-border:${t.border}">${ICONS.wifi}<span class="text-sm">${escapeHtml(p.wifi)}</span></div>` : '',
+        en.mobile && p.mobile ? `<a href="tel:${escapeHtml(p.mobile.replace(/[^\d+]/g,''))}" class="card-row" style="--row-border:${t.border}">${ICONS.phone}<span class="text-sm">${escapeHtml(p.mobile)}</span></a>` : '',
+        en.email && p.email ? `<a href="mailto:${escapeHtml(p.email)}" class="card-row" style="--row-border:${t.border}">${ICONS.email}<span class="text-sm break-all">${escapeHtml(p.email)}</span></a>` : '',
+        en.address && p.address ? `<div class="card-row" style="--row-border:${t.border}">${ICONS.pin}<span class="text-sm">${escapeHtml(p.address)}</span></div>` : '',
+        en.mapUrl && p.mapUrl ? `<a href="${escapeHtml(normalizeUrl(p.mapUrl))}" target="_blank" rel="noopener" class="card-row" style="--row-border:${t.border}">${ICONS.map}<span class="text-sm">Open in Google Maps</span></a>` : '',
+        en.website && p.website ? `<a href="${escapeHtml(normalizeUrl(p.website))}" target="_blank" rel="noopener" class="card-row" style="--row-border:${t.border}">${ICONS.globe}<span class="text-sm break-all">${escapeHtml(p.website)}</span></a>` : ''
       ].filter(Boolean).join('');
 
       const socials = [
-        en.instagram && p.instagram ? `<a href="${escapeHtml(normalizeUrl(p.instagram))}" target="_blank" rel="noopener" aria-label="Instagram" class="flex-1 h-12 rounded-md bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#515bd4] text-white flex items-center justify-center hover:opacity-90 transition">${ICONS.instagram}</a>` : '',
-        en.facebook && p.facebook ? `<a href="${escapeHtml(normalizeUrl(p.facebook))}" target="_blank" rel="noopener" aria-label="Facebook" class="flex-1 h-12 rounded-md bg-[#3b5998] text-white flex items-center justify-center hover:opacity-90 transition">${ICONS.facebook}</a>` : '',
-        en.tiktok && p.tiktok ? `<a href="${escapeHtml(normalizeUrl(p.tiktok))}" target="_blank" rel="noopener" aria-label="TikTok" class="flex-1 h-12 rounded-md bg-black text-white flex items-center justify-center hover:opacity-90 transition">${ICONS.tiktok}</a>` : ''
+        en.instagram && p.instagram ? `<a href="${escapeHtml(normalizeUrl(p.instagram))}" target="_blank" rel="noopener" class="flex-1 h-12 rounded-full bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#515bd4] text-white flex items-center justify-center">${ICONS.instagram}</a>` : '',
+        en.facebook && p.facebook ? `<a href="${escapeHtml(normalizeUrl(p.facebook))}" target="_blank" rel="noopener" class="flex-1 h-12 rounded-full bg-[#3b5998] text-white flex items-center justify-center">${ICONS.facebook}</a>` : '',
+        en.tiktok && p.tiktok ? `<a href="${escapeHtml(normalizeUrl(p.tiktok))}" target="_blank" rel="noopener" class="flex-1 h-12 rounded-full bg-black text-white flex items-center justify-center">${ICONS.tiktok}</a>` : ''
       ].filter(Boolean).join('');
 
       app.innerHTML = `
-        <div class="min-h-screen bg-white flex justify-center">
-          <div class="w-full max-w-md bg-white flex flex-col min-h-screen sm:min-h-0 sm:my-6 sm:rounded-2xl sm:border sm:border-slate-200/80 sm:shadow-sm overflow-hidden">
-            <div class="pt-7 pb-5 px-6 text-center bg-white">
-              ${showLogo ? `<div class="flex justify-center mb-4"><img src="${p.logo}" alt="${escapeHtml(p.fullName)}" class="max-h-20 w-auto max-w-[85%] object-contain" /></div>` : ''}
-              ${showAvatar ? `<div class="flex justify-center mb-4"><img src="${p.avatar}" alt="${escapeHtml(p.fullName)}" class="w-full max-h-44 rounded-xl object-cover border border-slate-100" /></div>` : ''}
-              ${p.company ? `<p class="text-[11px] font-bold text-amber-600 uppercase tracking-widest mb-1">${escapeHtml(p.company)}</p>` : ''}
-              <h1 class="text-[26px] font-extrabold text-slate-900 tracking-tight leading-tight">${escapeHtml(p.fullName)}</h1>
-              ${p.role ? `<p class="text-[14px] text-slate-500 mt-1.5 leading-snug">${escapeHtml(p.role)}</p>` : ''}
+        <div class="min-h-screen flex justify-center sm:py-8 sm:px-4" style="background:${t.bg};color:${t.text}">
+          <div class="w-full max-w-md flex flex-col gap-5 px-5 py-8 sm:rounded-3xl sm:border" style="border-color:${t.border}">
+            <div class="text-center">
+              ${showLogo ? `<div class="flex justify-center mb-4"><img src="${p.logo}" alt="${escapeHtml(p.fullName)}" class="w-24 h-24 rounded-full object-contain bg-white p-2 shadow-sm border" style="border-color:${t.border}" /></div>` : ''}
+              ${showAvatar ? `<div class="flex justify-center mb-4"><img src="${p.avatar}" alt="${escapeHtml(p.fullName)}" class="w-full max-h-44 rounded-2xl object-cover" /></div>` : ''}
+              ${p.role ? `<p class="text-[11px] font-semibold uppercase tracking-[0.22em] mb-2" style="color:${t.muted}">${escapeHtml(p.role)}</p>` : ''}
+              <h1 class="text-4xl font-semibold tracking-tight ${t.serif ? 'font-serif-display' : ''}">${escapeHtml(p.fullName)}</h1>
+              <div class="w-14 h-[2px] mx-auto mt-3 rounded-full" style="background:${t.accent}"></div>
             </div>
 
-            ${primaryButtons ? `<div class="px-4 pb-4 space-y-2.5 bg-white">${primaryButtons}</div>` : ''}
-            ${rows ? `<div class="border-t border-b border-slate-200/70 bg-white">${rows}</div>` : ''}
+            ${reviewBox}
+            ${extraButtons ? `<div class="space-y-2.5">${extraButtons}</div>` : ''}
+            ${rows ? `<div class="rounded-2xl border overflow-hidden" style="background:${t.surface};border-color:${t.border}">${rows}</div>` : ''}
 
-            <div class="p-4 space-y-3 bg-white mt-auto">
+            <div class="space-y-2.5">
               ${en.whatsapp && waDigits ? `
                 <a href="https://wa.me/${waDigits}" target="_blank" rel="noopener"
-                   class="w-full h-12 rounded-md bg-[#25D366] text-white font-semibold text-[15px] flex items-center justify-center gap-2 hover:brightness-95 transition">
+                   class="w-full py-4 px-5 rounded-full text-white font-semibold text-base flex items-center justify-center gap-2.5 shadow-sm hover:opacity-95 transition"
+                   style="background:${t.whatsapp}">
                   ${ICONS.whatsapp}<span>Chat on WhatsApp</span>
                 </a>` : ''}
               ${socials ? `<div class="flex gap-2.5">${socials}</div>` : ''}
-              <button id="save-vcf-btn" class="w-full h-12 rounded-md bg-black text-white font-semibold text-[15px] flex items-center justify-center gap-2 hover:bg-slate-900 transition">
-                ${ICONS.contact}<span>Save Contact</span>
-              </button>
+              ${(en.mobile && p.mobile) || (en.email && p.email) ? `
+                <button id="save-vcf-btn" class="w-full py-3.5 rounded-full font-semibold text-sm flex items-center justify-center gap-2 border" style="border-color:${t.border};background:${t.surface};color:${t.text}">
+                  ${ICONS.contact}<span>Save Contact</span>
+                </button>` : ''}
             </div>
           </div>
         </div>`;
-      document.getElementById('save-vcf-btn').onclick = () => downloadVcf(p);
+
+      const vcfBtn = document.getElementById('save-vcf-btn');
+      if (vcfBtn) vcfBtn.onclick = () => downloadVcf(p);
     }
 
     function renderBusinessCard(p, app) {
+      const t = resolveTheme(p);
       const en = p.enabled || {};
       const showAvatar = en.avatar && p.avatar;
       const showLogo = en.logo && p.logo;
@@ -334,93 +383,75 @@
       const waDigits = (p.whatsapp || '').replace(/[^\d]/g, '');
 
       const rows = [
-        en.email && p.email ? `<a href="mailto:${escapeHtml(p.email)}" class="card-row">${ICONS.email}<span class="text-[15px] text-slate-800 break-all">${escapeHtml(p.email)}</span></a>` : '',
-        en.officePhone && p.officePhone ? `<a href="tel:${escapeHtml(p.officePhone.replace(/[^\d+]/g,''))}" class="card-row">${ICONS.phone}<span class="text-[15px] text-slate-800">${phoneLabel}</span></a>` : '',
-        en.mobile && p.mobile ? `<a href="tel:${escapeHtml(p.mobile.replace(/[^\d+]/g,''))}" class="card-row">${ICONS.mobile}<span class="text-[15px] text-slate-800">${escapeHtml(p.mobile)}</span></a>` : '',
-        en.address && p.address ? `<div class="card-row">${ICONS.pin}<span class="text-[15px] text-slate-800 leading-snug">${escapeHtml(p.address)}</span></div>` : '',
-        en.mapUrl && p.mapUrl ? `<a href="${escapeHtml(normalizeUrl(p.mapUrl))}" target="_blank" rel="noopener" class="card-row">${ICONS.map}<span class="text-[15px] text-slate-800">View on Map</span></a>` : '',
-        en.website && p.website ? `<a href="${escapeHtml(normalizeUrl(p.website))}" target="_blank" rel="noopener" class="card-row">${ICONS.globe}<span class="text-[15px] text-slate-800 break-all">${escapeHtml(p.website)}</span></a>` : ''
+        en.email && p.email ? `<a href="mailto:${escapeHtml(p.email)}" class="card-row" style="--row-border:${t.border}">${ICONS.email}<span class="text-sm break-all">${escapeHtml(p.email)}</span></a>` : '',
+        en.officePhone && p.officePhone ? `<a href="tel:${escapeHtml(p.officePhone.replace(/[^\d+]/g,''))}" class="card-row" style="--row-border:${t.border}">${ICONS.phone}<span class="text-sm">${phoneLabel}</span></a>` : '',
+        en.mobile && p.mobile ? `<a href="tel:${escapeHtml(p.mobile.replace(/[^\d+]/g,''))}" class="card-row" style="--row-border:${t.border}">${ICONS.mobile}<span class="text-sm">${escapeHtml(p.mobile)}</span></a>` : '',
+        en.address && p.address ? `<div class="card-row" style="--row-border:${t.border}">${ICONS.pin}<span class="text-sm">${escapeHtml(p.address)}</span></div>` : '',
+        en.mapUrl && p.mapUrl ? `<a href="${escapeHtml(normalizeUrl(p.mapUrl))}" target="_blank" rel="noopener" class="card-row" style="--row-border:${t.border}">${ICONS.map}<span class="text-sm">View on Map</span></a>` : '',
+        en.website && p.website ? `<a href="${escapeHtml(normalizeUrl(p.website))}" target="_blank" rel="noopener" class="card-row" style="--row-border:${t.border}">${ICONS.globe}<span class="text-sm break-all">${escapeHtml(p.website)}</span></a>` : ''
       ].filter(Boolean).join('');
 
-      const hasSms = en.sms && p.sms;
-      const hasWa = en.whatsapp && waDigits;
       const socials = [
-        en.facebook && p.facebook ? `<a href="${escapeHtml(normalizeUrl(p.facebook))}" target="_blank" rel="noopener" aria-label="Facebook" class="flex-1 h-12 rounded-md bg-[#3b5998] text-white flex items-center justify-center hover:opacity-90 transition">${ICONS.facebook}</a>` : '',
-        en.instagram && p.instagram ? `<a href="${escapeHtml(normalizeUrl(p.instagram))}" target="_blank" rel="noopener" aria-label="Instagram" class="flex-1 h-12 rounded-md bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#515bd4] text-white flex items-center justify-center hover:opacity-90 transition">${ICONS.instagram}</a>` : '',
-        en.linkedin && p.linkedin ? `<a href="${escapeHtml(normalizeUrl(p.linkedin))}" target="_blank" rel="noopener" aria-label="LinkedIn" class="flex-1 h-12 rounded-md bg-[#0a66c2] text-white flex items-center justify-center hover:opacity-90 transition">${ICONS.linkedin}</a>` : ''
+        en.facebook && p.facebook ? `<a href="${escapeHtml(normalizeUrl(p.facebook))}" target="_blank" rel="noopener" class="flex-1 h-12 rounded-full bg-[#3b5998] text-white flex items-center justify-center">${ICONS.facebook}</a>` : '',
+        en.instagram && p.instagram ? `<a href="${escapeHtml(normalizeUrl(p.instagram))}" target="_blank" rel="noopener" class="flex-1 h-12 rounded-full bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#515bd4] text-white flex items-center justify-center">${ICONS.instagram}</a>` : '',
+        en.linkedin && p.linkedin ? `<a href="${escapeHtml(normalizeUrl(p.linkedin))}" target="_blank" rel="noopener" class="flex-1 h-12 rounded-full bg-[#0a66c2] text-white flex items-center justify-center">${ICONS.linkedin}</a>` : ''
       ].filter(Boolean).join('');
-
-      const hasStores = (en.appStore && p.appStore) || (en.playStore && p.playStore);
 
       app.innerHTML = `
-        <div class="min-h-screen bg-white flex justify-center">
-          <div class="w-full max-w-md bg-white flex flex-col min-h-screen sm:min-h-0 sm:my-6 sm:rounded-2xl sm:border sm:border-slate-200/80 sm:shadow-sm overflow-hidden">
-            <div class="pt-7 pb-6 px-6 text-center bg-white">
-              ${showLogo ? `<div class="flex justify-center mb-4"><img src="${p.logo}" alt="${escapeHtml(p.company)}" class="max-h-20 w-auto max-w-[85%] object-contain" /></div>` : ''}
-              ${showAvatar ? `<div class="flex justify-center mb-4"><img src="${p.avatar}" alt="${escapeHtml(p.fullName)}" class="w-32 h-32 rounded-full object-cover border border-slate-100 shadow-sm bg-slate-100" /></div>` : ''}
-              <h1 class="text-[26px] font-bold text-slate-900 tracking-tight leading-tight">${escapeHtml(p.fullName)}</h1>
-              ${p.role ? `<p class="text-[14px] text-slate-600 mt-1.5 leading-snug max-w-sm mx-auto">${escapeHtml(p.role)}</p>` : ''}
-              ${p.company ? `<p class="text-[12px] font-semibold text-slate-400 uppercase tracking-wider mt-2">${escapeHtml(p.company)}</p>` : ''}
+        <div class="min-h-screen flex justify-center sm:py-8 sm:px-4" style="background:${t.bg};color:${t.text}">
+          <div class="w-full max-w-md flex flex-col gap-4 px-5 py-8 sm:rounded-3xl sm:border" style="border-color:${t.border}">
+            <div class="text-center">
+              ${showLogo ? `<div class="flex justify-center mb-3"><img src="${p.logo}" alt="${escapeHtml(p.company)}" class="max-h-16 object-contain" /></div>` : ''}
+              ${showAvatar ? `<div class="flex justify-center mb-3"><img src="${p.avatar}" alt="${escapeHtml(p.fullName)}" class="w-28 h-28 rounded-full object-cover shadow-sm border" style="border-color:${t.border}" /></div>` : ''}
+              <h1 class="text-3xl font-bold ${t.serif ? 'font-serif-display' : ''}">${escapeHtml(p.fullName)}</h1>
+              ${p.role ? `<p class="text-sm mt-1" style="color:${t.muted}">${escapeHtml(p.role)}</p>` : ''}
+              ${p.company ? `<p class="text-xs font-semibold uppercase tracking-wider mt-1.5" style="color:${t.accent}">${escapeHtml(p.company)}</p>` : ''}
             </div>
 
-            ${rows ? `<div class="border-t border-b border-slate-200/70 bg-white">${rows}</div>` : ''}
+            ${rows ? `<div class="rounded-2xl border overflow-hidden" style="background:${t.surface};border-color:${t.border}">${rows}</div>` : ''}
 
-            <div class="p-4 space-y-3 bg-white mt-auto">
-              ${hasSms || hasWa ? `
-                <div class="grid ${hasSms && hasWa ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
-                  ${hasSms ? `<a href="sms:${escapeHtml(p.sms.replace(/[^\d+]/g,''))}" class="h-12 rounded-md bg-slate-400 text-white font-semibold text-[15px] flex items-center justify-center gap-2 hover:bg-slate-500 transition">${ICONS.sms}<span>Text Me</span></a>` : ''}
-                  ${hasWa ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="h-12 rounded-md bg-[#25D366] text-white font-semibold text-[15px] flex items-center justify-center gap-2 hover:brightness-95 transition">${ICONS.whatsapp}<span>WhatsApp Me</span></a>` : ''}
+            <div class="space-y-2.5">
+              ${(en.sms && p.sms) || (en.whatsapp && waDigits) ? `
+                <div class="grid ${(en.sms && p.sms) && (en.whatsapp && waDigits) ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                  ${en.sms && p.sms ? `<a href="sms:${escapeHtml(p.sms.replace(/[^\d+]/g,''))}" class="py-3.5 rounded-full bg-slate-500 text-white font-semibold text-sm flex items-center justify-center gap-2">${ICONS.sms}<span>Text Me</span></a>` : ''}
+                  ${en.whatsapp && waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="py-3.5 rounded-full text-white font-semibold text-sm flex items-center justify-center gap-2" style="background:${t.whatsapp}">${ICONS.whatsapp}<span>WhatsApp Me</span></a>` : ''}
                 </div>` : ''}
               ${socials ? `<div class="flex gap-2.5">${socials}</div>` : ''}
-              ${hasStores ? `
-                <div class="grid ${en.appStore && p.appStore && en.playStore && p.playStore ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
-                  ${en.appStore && p.appStore ? `<a href="${escapeHtml(normalizeUrl(p.appStore))}" target="_blank" rel="noopener" class="h-11 rounded-md bg-black text-white font-semibold text-sm flex items-center justify-center hover:opacity-90 transition">App Store</a>` : ''}
-                  ${en.playStore && p.playStore ? `<a href="${escapeHtml(normalizeUrl(p.playStore))}" target="_blank" rel="noopener" class="h-11 rounded-md bg-[#34A853] text-white font-semibold text-sm flex items-center justify-center hover:opacity-90 transition">Play Store</a>` : ''}
-                </div>` : ''}
-              <button id="save-vcf-btn" class="w-full h-12 rounded-md bg-black text-white font-semibold text-[15px] flex items-center justify-center gap-2 hover:bg-slate-900 active:scale-[0.99] transition">
+              <button id="save-vcf-btn" class="w-full py-3.5 rounded-full text-white font-semibold text-sm flex items-center justify-center gap-2" style="background:${t.accent}">
                 ${ICONS.contact}<span>Add To Contacts</span>
               </button>
             </div>
           </div>
         </div>`;
-
       document.getElementById('save-vcf-btn').onclick = () => downloadVcf(p);
     }
 
-    window.setHubFilter = (filter) => {
-      hubFilter = filter;
-      renderHub();
-    };
+    window.setHubFilter = (f) => { hubFilter = f; renderHub(); };
 
     function renderHub() {
       const app = document.getElementById('app');
       const baseUrl = window.location.origin + window.location.pathname;
       const businessCount = profiles.filter(p => p.type !== 'shop').length;
       const shopCount = profiles.filter(p => p.type === 'shop').length;
-      const visibleProfiles = profiles.filter(p => {
-        if (hubFilter === 'business') return p.type !== 'shop';
-        if (hubFilter === 'shop') return p.type === 'shop';
-        return true;
-      });
+      const visible = profiles.filter(p => hubFilter === 'all' ? true : (hubFilter === 'shop' ? p.type === 'shop' : p.type !== 'shop'));
 
-      const cardsHtml = visibleProfiles.map(p => {
+      const cardsHtml = visible.map(p => {
         const isShop = p.type === 'shop';
         const link = `${baseUrl}#/c/${encodeURIComponent(p.slug)}`;
+        const t = resolveTheme(p);
         return `
           <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col gap-3 shadow-sm">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden font-bold text-slate-600 shrink-0 text-sm">
-                  ${p.avatar ? `<img src="${p.avatar}" class="w-full h-full object-cover" />` : (p.logo ? `<img src="${p.logo}" class="w-full h-full object-contain p-1" />` : escapeHtml((p.fullName || '?').split(' ').map(w => w[0]).join('').slice(0,2)))}
+                  ${p.logo ? `<img src="${p.logo}" class="w-full h-full object-contain p-1" />` : (p.avatar ? `<img src="${p.avatar}" class="w-full h-full object-cover" />` : escapeHtml((p.fullName || '?').slice(0,2).toUpperCase()))}
                 </div>
                 <div class="min-w-0">
                   <div class="font-bold text-slate-900 truncate">${escapeHtml(p.fullName)}</div>
                   <div class="text-xs text-slate-500 truncate">${escapeHtml(p.company || p.role || '')}</div>
                 </div>
               </div>
-              <span class="shrink-0 text-[10px] font-bold uppercase px-2 py-1 rounded-full ${isShop ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'}">
-                ${isShop ? 'Shop / Rest.' : 'Business Card'}
-              </span>
+              <span class="w-4 h-4 rounded-full border border-slate-300 shrink-0" title="Theme color" style="background:${t.accent}"></span>
             </div>
             <div class="text-[11px] bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 font-mono text-slate-600 truncate">${escapeHtml(link)}</div>
             <div class="grid grid-cols-3 gap-2">
@@ -437,54 +468,42 @@
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div>
                 <h1 class="text-2xl font-extrabold text-slate-900">NFC Hub</h1>
-                <p class="text-sm text-slate-500">Pick what you want to create or filter your existing NFC links.</p>
+                <p class="text-sm text-slate-500">Choose a template, pick colors, and copy locked NFC links.</p>
               </div>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="exportJson()" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Export JSON</button>
-                <label class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">
-                  Import JSON
-                  <input type="file" accept=".json" class="hidden" onchange="importJson(event)" />
+              <div class="flex gap-2">
+                <button onclick="exportJson()" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white">Export JSON</button>
+                <label class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white cursor-pointer">
+                  Import JSON <input type="file" accept=".json" class="hidden" onchange="importJson(event)" />
                 </label>
               </div>
             </div>
 
             <div class="grid sm:grid-cols-2 gap-4 mb-6">
-              <div class="bg-white rounded-2xl border-2 ${hubFilter === 'business' ? 'border-blue-600' : 'border-slate-200'} p-5 flex flex-col justify-between gap-4 shadow-sm">
+              <div class="bg-white rounded-2xl border-2 ${hubFilter === 'business' ? 'border-blue-600' : 'border-slate-200'} p-5 flex flex-col justify-between gap-4">
                 <div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">Person</span>
-                    <span class="text-xs font-semibold text-slate-400">${businessCount} card${businessCount === 1 ? '' : 's'}</span>
-                  </div>
-                  <h2 class="text-lg font-extrabold text-slate-900 mt-3">Business Card</h2>
-                  <p class="text-xs text-slate-500 mt-1">Avatar, role, phone + ext, WhatsApp, LinkedIn, and .vcf contact download.</p>
+                  <span class="text-xs font-bold uppercase bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full">Person (${businessCount})</span>
+                  <h2 class="text-lg font-extrabold mt-3">Business Card</h2>
+                  <p class="text-xs text-slate-500 mt-1">Profile, role, phone, WhatsApp, LinkedIn, .vcf.</p>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button onclick="openEditor(null, 'business')" class="py-2.5 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition">+ Create Card</button>
-                  <button onclick="setHubFilter(hubFilter === 'business' ? 'all' : 'business')" class="py-2.5 px-3 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
-                    ${hubFilter === 'business' ? 'Show All' : 'View Cards'}
-                  </button>
+                  <button onclick="openEditor(null, 'business')" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Create Card</button>
+                  <button onclick="setHubFilter(hubFilter === 'business' ? 'all' : 'business')" class="py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">${hubFilter === 'business' ? 'Show All' : 'View Cards'}</button>
                 </div>
               </div>
-
-              <div class="bg-white rounded-2xl border-2 ${hubFilter === 'shop' ? 'border-amber-500' : 'border-slate-200'} p-5 flex flex-col justify-between gap-4 shadow-sm">
+              <div class="bg-white rounded-2xl border-2 ${hubFilter === 'shop' ? 'border-amber-500' : 'border-slate-200'} p-5 flex flex-col justify-between gap-4">
                 <div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full">Storefront</span>
-                    <span class="text-xs font-semibold text-slate-400">${shopCount} page${shopCount === 1 ? '' : 's'}</span>
-                  </div>
-                  <h2 class="text-lg font-extrabold text-slate-900 mt-3">Restaurant / Shop</h2>
-                  <p class="text-xs text-slate-500 mt-1">Google Review button, Menu/Catalog, Order/Book, Hours, Wi-Fi, and WhatsApp.</p>
+                  <span class="text-xs font-bold uppercase bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">Storefront (${shopCount})</span>
+                  <h2 class="text-lg font-extrabold mt-3">Restaurant / Shop</h2>
+                  <p class="text-xs text-slate-500 mt-1">Boutique review card, WhatsApp, hours, logo colors.</p>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button onclick="openEditor(null, 'shop')" class="py-2.5 px-3 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-300 transition">+ Create Shop</button>
-                  <button onclick="setHubFilter(hubFilter === 'shop' ? 'all' : 'shop')" class="py-2.5 px-3 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
-                    ${hubFilter === 'shop' ? 'Show All' : 'View Shops'}
-                  </button>
+                  <button onclick="openEditor(null, 'shop')" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold">+ Create Shop</button>
+                  <button onclick="setHubFilter(hubFilter === 'shop' ? 'all' : 'shop')" class="py-2.5 rounded-xl border border-slate-300 text-xs font-semibold">${hubFilter === 'shop' ? 'Show All' : 'View Shops'}</button>
                 </div>
               </div>
             </div>
 
-            <div class="grid sm:grid-cols-2 gap-4">${cardsHtml || '<div class="col-span-2 text-center text-sm text-slate-500 py-8">No items in this category yet.</div>'}</div>
+            <div class="grid sm:grid-cols-2 gap-4">${cardsHtml}</div>
             <div id="editor-modal"></div>
           </div>
         </div>`;
@@ -492,103 +511,87 @@
 
     window.copyLink = (url, btn) => {
       navigator.clipboard.writeText(url).then(() => {
-        const old = btn.textContent;
-        btn.textContent = 'Copied!';
+        const old = btn.textContent; btn.textContent = 'Copied!';
         setTimeout(() => btn.textContent = old, 1400);
       });
     };
-
     window.exportJson = () => {
-      const blob = new Blob([JSON.stringify(profiles, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'nfc-cards-backup.json';
-      a.click();
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(profiles, null, 2)], { type: 'application/json' }));
+      a.download = 'nfc-cards-backup.json'; a.click();
     };
-
     window.importJson = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          if (Array.isArray(data)) {
-            profiles = data;
-            saveProfiles(profiles);
-            renderHub();
-          }
-        } catch { alert('Invalid JSON file.'); }
-      };
-      reader.readAsText(file);
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { try { const d = JSON.parse(r.result); if (Array.isArray(d)) { profiles = d; saveProfiles(profiles); renderHub(); } } catch { alert('Invalid JSON'); } };
+      r.readAsText(f);
     };
 
     window.handleImageUpload = (key, input) => {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = reader.result;
+      const file = input.files && input.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const dataUrl = r.result;
         const valEl = document.getElementById('val_' + key);
         const enEl = document.getElementById('en_' + key);
         const prevEl = document.getElementById('prev_' + key);
         if (valEl) valEl.value = dataUrl;
         if (enEl) enEl.checked = true;
-        if (prevEl) {
-          prevEl.src = dataUrl;
-          prevEl.classList.remove('hidden');
-        }
+        if (prevEl) { prevEl.src = dataUrl; prevEl.classList.remove('hidden'); }
         if (currentEditorData) currentEditorData[key] = dataUrl;
       };
-      reader.readAsDataURL(file);
+      r.readAsDataURL(file);
     };
 
     window.clearImageField = (key) => {
       const valEl = document.getElementById('val_' + key);
       const prevEl = document.getElementById('prev_' + key);
       if (valEl) valEl.value = '';
-      if (prevEl) {
-        prevEl.src = '';
-        prevEl.classList.add('hidden');
-      }
+      if (prevEl) { prevEl.src = ''; prevEl.classList.add('hidden'); }
       if (currentEditorData) currentEditorData[key] = '';
     };
 
-    let currentEditorData = null;
+    window.applyLogoColors = () => {
+      const valEl = document.getElementById('val_logo') || document.getElementById('val_avatar');
+      const src = valEl?.value || currentEditorData?.logo || currentEditorData?.avatar;
+      if (!src) return alert('Upload or paste a logo first.');
+      extractColorFromImage(src, (hex) => {
+        if (!hex) return alert('Could not sample colors from this image.');
+        document.getElementById('c_accent').value = hex;
+        document.getElementById('c_bg').value = '#f7f4ec';
+        document.getElementById('c_surface').value = '#ffffff';
+      });
+    };
 
     function renderEditorFields(type) {
       const defs = type === 'shop' ? SHOP_FIELDS : BUSINESS_FIELDS;
       const p = currentEditorData || {};
       const container = document.getElementById('editor-fields-list');
       if (!container) return;
-
       container.innerHTML = defs.map(([key, label]) => {
         const val = p[key] || '';
         const checked = p.enabled?.[key] !== false;
-
         if (IMAGE_FIELD_KEYS.has(key)) {
           return `
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
                   <input type="checkbox" id="en_${key}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-blue-600" />
                   <span>${label}</span>
                 </label>
-                <div class="flex items-center gap-1.5">
-                  <label class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer transition">
-                    Select File
-                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload('${key}', this)" />
+                <div class="flex gap-1.5">
+                  <label class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-900 text-white cursor-pointer">
+                    Select File <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload('${key}', this)" />
                   </label>
-                  <button type="button" onclick="clearImageField('${key}')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-100">Clear</button>
+                  <button type="button" onclick="clearImageField('${key}')" class="px-2 py-1 text-[11px] rounded-lg border border-slate-300 bg-white">Clear</button>
                 </div>
               </div>
               <div class="flex items-center gap-2">
-                <img id="prev_${key}" src="${escapeHtml(val)}" alt="" class="w-10 h-10 rounded-lg object-contain bg-white border border-slate-200 shrink-0 ${val ? '' : 'hidden'}" />
-                <input type="text" id="val_${key}" value="${escapeHtml(val)}" placeholder="Or paste an image URL..." oninput="const im=document.getElementById('prev_${key}'); if(this.value){im.src=this.value;im.classList.remove('hidden');}else{im.classList.add('hidden');}" class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white" />
+                <img id="prev_${key}" src="${escapeHtml(val)}" class="w-10 h-10 rounded-lg object-contain bg-white border ${val ? '' : 'hidden'}" />
+                <input type="text" id="val_${key}" value="${escapeHtml(val)}" placeholder="Or paste image URL..." class="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white" />
               </div>
             </div>`;
         }
-
         return `
           <div class="flex items-center gap-2">
             <input type="checkbox" id="en_${key}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-blue-600" />
@@ -599,10 +602,6 @@
 
     window.onEditorTypeChange = (type) => {
       currentEditorData.type = type;
-      const isShop = type === 'shop';
-      document.getElementById('f_fullName').placeholder = isShop ? 'Restaurant / Shop Name' : 'Full Name';
-      document.getElementById('f_role').placeholder = isShop ? 'Tagline (e.g. Coffee • Pastries • Takeaway)' : 'Role / Title';
-      document.getElementById('f_company').placeholder = isShop ? 'Category (e.g. Italian Restaurant, Barber Shop)' : 'Company';
       renderEditorFields(type);
     };
 
@@ -611,37 +610,60 @@
       const existing = slug ? profiles.find(x => x.slug === slug) : null;
       const type = existing?.type || defaultType;
       currentEditorData = existing ? JSON.parse(JSON.stringify(existing)) : {
-        type, slug: '', fullName: '', role: '', company: '', enabled: {}
+        type, theme: type === 'shop' ? 'boutique' : 'white', customColors: {}, slug: '', fullName: '', role: '', company: '', enabled: {}
       };
-      const isShop = type === 'shop';
+      const cc = currentEditorData.customColors || {};
+      const t = resolveTheme(currentEditorData);
 
       document.getElementById('editor-modal').innerHTML = `
         <div class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-3 shadow-xl">
             <div class="flex items-center justify-between">
-              <h2 class="text-lg font-bold">${existing ? 'Edit Profile' : (isShop ? 'New Restaurant / Shop' : 'New Business Card')}</h2>
-              <button onclick="closeEditor()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+              <h2 class="text-lg font-bold">${existing ? 'Edit Profile' : (type === 'shop' ? 'New Restaurant / Shop' : 'New Business Card')}</h2>
+              <button onclick="closeEditor()" class="text-slate-400 text-xl">&times;</button>
             </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Profile Type</label>
-              <select id="f_type" onchange="onEditorTypeChange(this.value)" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white font-medium">
-                <option value="business" ${!isShop ? 'selected' : ''}>Business Card (Person)</option>
-                <option value="shop" ${isShop ? 'selected' : ''}>Restaurant / Shop (Reviews, Menu, Hours)</option>
-              </select>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Type</label>
+                <select id="f_type" onchange="onEditorTypeChange(this.value)" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+                  <option value="business" ${type !== 'shop' ? 'selected' : ''}>Business Card</option>
+                  <option value="shop" ${type === 'shop' ? 'selected' : ''}>Restaurant / Shop</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Color Theme</label>
+                <select id="f_theme" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+                  ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${(currentEditorData.theme || 'white') === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+                </select>
+              </div>
             </div>
-            <input id="f_fullName" value="${escapeHtml(currentEditorData.fullName)}" placeholder="${isShop ? 'Restaurant / Shop Name' : 'Full Name'}" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
-            <input id="f_slug" value="${escapeHtml(currentEditorData.slug)}" placeholder="NFC Slug (e.g. my-shop)" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 font-mono" />
-            <input id="f_role" value="${escapeHtml(currentEditorData.role)}" placeholder="${isShop ? 'Tagline (e.g. Coffee • Pastries • Takeaway)' : 'Role / Title'}" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
-            <input id="f_company" value="${escapeHtml(currentEditorData.company)}" placeholder="${isShop ? 'Category (e.g. Italian Restaurant, Barber Shop)' : 'Company'}" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
-            <div class="pt-2">
-              <div class="text-xs font-semibold text-slate-500 uppercase mb-2">Fields (Check to Show)</div>
-              <div id="editor-fields-list" class="space-y-2"></div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase text-slate-600">Custom Colors</span>
+                <button type="button" onclick="applyLogoColors()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-900 text-white">Match Logo Colors</button>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-[11px] text-slate-600">
+                <label class="flex flex-col gap-1">BG <input id="c_bg" type="color" value="${cc.bg || t.bg}" class="w-full h-8 rounded cursor-pointer" /></label>
+                <label class="flex flex-col gap-1">Card <input id="c_surface" type="color" value="${cc.surface || t.surface}" class="w-full h-8 rounded cursor-pointer" /></label>
+                <label class="flex flex-col gap-1">Accent <input id="c_accent" type="color" value="${cc.accent || t.accent}" class="w-full h-8 rounded cursor-pointer" /></label>
+                <label class="flex flex-col gap-1">WA <input id="c_whatsapp" type="color" value="${cc.whatsapp || t.whatsapp}" class="w-full h-8 rounded cursor-pointer" /></label>
+              </div>
             </div>
+
+            <input id="f_fullName" value="${escapeHtml(currentEditorData.fullName)}" placeholder="${type === 'shop' ? 'Shop / Boutique Name (e.g. Mioche Boutique)' : 'Full Name'}" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            <input id="f_slug" value="${escapeHtml(currentEditorData.slug)}" placeholder="NFC Slug (e.g. mioche-boutique)" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 font-mono" />
+            <input id="f_role" value="${escapeHtml(currentEditorData.role)}" placeholder="${type === 'shop' ? 'Header Note (e.g. THANK YOU FOR STOPPING BY)' : 'Role / Title'}" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+            <input id="f_company" value="${escapeHtml(currentEditorData.company)}" placeholder="Category / Company" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2" />
+
+            <div id="editor-fields-list" class="space-y-2 pt-1"></div>
+
             <div class="flex justify-between pt-3 border-t border-slate-100">
-              ${existing ? `<button onclick="deleteCard('${escapeHtml(currentEditorData.slug)}')" class="text-xs font-semibold text-red-600 hover:underline">Delete</button>` : '<div></div>'}
+              ${existing ? `<button onclick="deleteCard('${escapeHtml(currentEditorData.slug)}')" class="text-xs font-semibold text-red-600">Delete</button>` : '<div></div>'}
               <div class="flex gap-2">
                 <button onclick="closeEditor()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300">Cancel</button>
-                <button onclick="saveEditor()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700">Save</button>
+                <button onclick="saveEditor()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white">Save</button>
               </div>
             </div>
           </div>
@@ -649,18 +671,22 @@
       renderEditorFields(type);
     };
 
-    window.closeEditor = () => {
-      const m = document.getElementById('editor-modal');
-      if (m) m.innerHTML = '';
-    };
+    window.closeEditor = () => { const m = document.getElementById('editor-modal'); if (m) m.innerHTML = ''; };
 
     window.saveEditor = () => {
       const type = document.getElementById('f_type').value;
+      const theme = document.getElementById('f_theme').value;
       const defs = type === 'shop' ? SHOP_FIELDS : BUSINESS_FIELDS;
       const fullName = document.getElementById('f_fullName').value.trim();
       const slug = slugify(document.getElementById('f_slug').value || fullName);
       const updated = {
-        type,
+        type, theme,
+        customColors: {
+          bg: document.getElementById('c_bg').value,
+          surface: document.getElementById('c_surface').value,
+          accent: document.getElementById('c_accent').value,
+          whatsapp: document.getElementById('c_whatsapp').value
+        },
         slug,
         fullName: fullName || 'Untitled',
         role: document.getElementById('f_role').value.trim(),
@@ -670,16 +696,10 @@
       defs.forEach(([k]) => {
         const valEl = document.getElementById('val_' + k);
         const enEl = document.getElementById('en_' + k);
-        if (valEl && enEl) {
-          updated[k] = valEl.value.trim();
-          updated.enabled[k] = enEl.checked;
-        }
+        if (valEl && enEl) { updated[k] = valEl.value.trim(); updated.enabled[k] = enEl.checked; }
       });
-      if (editingSlug) {
-        profiles = profiles.map(x => x.slug === editingSlug ? updated : x);
-      } else {
-        profiles = [updated, ...profiles.filter(x => x.slug !== slug)];
-      }
+      if (editingSlug) profiles = profiles.map(x => x.slug === editingSlug ? updated : x);
+      else profiles = [updated, ...profiles.filter(x => x.slug !== slug)];
       saveProfiles(profiles);
       closeEditor();
       renderHub();
